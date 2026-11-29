@@ -2,6 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Text;
+#if !NET35
+using System.Xml;
+#endif
 
 namespace DocumentFormat.OpenXml.Features;
 
@@ -9,6 +12,8 @@ internal static class XmlCharacterSanitizer
 {
     public static bool IsValidXmlChar(char c)
     {
+#if NET35
+        // XmlConvert.IsXmlChar is not available on .NET 3.5
         // XML 1.0 Char production:
         //   Char ::= #x9 | #xA | #xD | [#x20-#xD7FF] | [#xE000-#xFFFD] | [#x10000-#x10FFFF]
         // The supplementary range is handled separately via surrogate pairs.
@@ -17,6 +22,10 @@ internal static class XmlCharacterSanitizer
             || c == '\r'
             || (c >= '\u0020' && c <= '\uD7FF')
             || (c >= '\uE000' && c <= '\uFFFD');
+#else
+        // The supplementary range is handled separately via surrogate pairs.
+        return XmlConvert.IsXmlChar(c);
+#endif
     }
 
     public static string? SanitizeIfNeeded(string? value)

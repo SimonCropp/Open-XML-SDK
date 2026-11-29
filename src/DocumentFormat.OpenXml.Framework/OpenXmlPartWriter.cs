@@ -59,7 +59,7 @@ namespace DocumentFormat.OpenXml
                 Encoding = encoding,
             };
 
-            _xmlWriter = ResolveFactory(openXmlPart).Create(partStream, settings);
+            _xmlWriter = openXmlPart.Features.GetRequired<IXmlWriterFactoryFeature>().Create(partStream, settings);
         }
 
         /// <summary>
@@ -90,11 +90,8 @@ namespace DocumentFormat.OpenXml
 #endif
             };
 
-            _xmlWriter = ResolveFactory(openXmlPart).Create(partStream, xmlWriterSettings);
+            _xmlWriter = openXmlPart.Features.GetRequired<IXmlWriterFactoryFeature>().Create(partStream, xmlWriterSettings);
         }
-
-        private static IXmlWriterFactoryFeature ResolveFactory(OpenXmlPart openXmlPart)
-            => openXmlPart.Features.Get<IXmlWriterFactoryFeature>() ?? DefaultXmlWriterFactoryFeature.Instance;
 
         /// <summary>
         /// Initializes a new instance of the OpenXmlPartWriter.

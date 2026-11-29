@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml.Packaging;
 using System;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using System.Xml;
 using Xunit;
 
@@ -204,6 +205,45 @@ public partial class XmlTextSanitizationTests
     }
 
     [Fact]
+    public void SanitizingWriter_WriteChars_NullBuffer_Throws()
+    {
+        using var writer = CreateTestWriter(new MemoryStream());
+
+        Assert.Throws<ArgumentNullException>("buffer", () => writer.WriteChars(null!, 0, 0));
+    }
+
+    [Theory]
+    [InlineData(-1, 1, "index")]
+    [InlineData(0, -1, "count")]
+    [InlineData(0, 4, "count")]
+    [InlineData(2, 2, "count")]
+    [InlineData(4, 0, "count")]
+    [InlineData(1, int.MaxValue, "count")]
+    [InlineData(int.MaxValue, int.MaxValue, "count")]
+    public void SanitizingWriter_WriteChars_OutOfRange_Throws(int index, int count, string paramName)
+    {
+        using var writer = CreateTestWriter(new MemoryStream());
+        var chars = "abc".ToCharArray();
+
+        Assert.Throws<ArgumentOutOfRangeException>(paramName, () => writer.WriteChars(chars, index, count));
+    }
+
+#if NET6_0_OR_GREATER
+    [Theory]
+    [InlineData(-1, 1, "index")]
+    [InlineData(0, -1, "count")]
+    [InlineData(2, 2, "count")]
+    [InlineData(1, int.MaxValue, "count")]
+    public async Task SanitizingWriter_WriteCharsAsync_OutOfRange_Throws(int index, int count, string paramName)
+    {
+        using var writer = CreateTestWriter(new MemoryStream());
+        var chars = "abc".ToCharArray();
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(paramName, () => writer.WriteCharsAsync(chars, index, count));
+    }
+#endif
+
+    [Fact]
     public void SanitizingWriter_Raw_IsNotSanitized()
     {
         var xml = WriteTestXml(writer =>
@@ -233,7 +273,19 @@ public partial class XmlTextSanitizationTests
     private static string WriteTestXml(Action<XmlWriter> action)
     {
         var output = new MemoryStream();
-        var factory = SanitizingXmlWriterFactoryFeature.Instance;
+
+        using (var writer = CreateTestWriter(output))
+        {
+            action(writer);
+            writer.Flush();
+        }
+
+        return Encoding.UTF8.GetString(output.ToArray());
+    }
+
+    private static XmlWriter CreateTestWriter(Stream output)
+    {
+        var factory = new SanitizingXmlWriterFactoryFeature(DefaultXmlWriterFactoryFeature.Instance);
         var settings = new XmlWriterSettings
         {
             Encoding = Encoding.UTF8,
@@ -241,12 +293,6 @@ public partial class XmlTextSanitizationTests
             CloseOutput = false,
         };
 
-        using (var writer = factory.Create(output, settings))
-        {
-            action(writer);
-            writer.Flush();
-        }
-
-        return Encoding.UTF8.GetString(output.ToArray());
+        return factory.Create(output, settings);
     }
 }

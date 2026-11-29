@@ -94,10 +94,7 @@ internal sealed class SanitizingXmlWriter : XmlWriter
 
     public override void WriteChars(char[] buffer, int index, int count)
     {
-        if (buffer is null)
-        {
-            throw new ArgumentNullException(nameof(buffer));
-        }
+        ValidateChars(buffer, index, count);
 
         if (XmlCharacterSanitizer.TrySanitizeSpan(buffer, index, count, out var resultBuffer, out var resultCount))
         {
@@ -109,6 +106,25 @@ internal sealed class SanitizingXmlWriter : XmlWriter
         else
         {
             _inner.WriteChars(buffer, index, count);
+        }
+    }
+
+    // The sanitizer reads the buffer before the inner writer has a chance to validate the arguments.
+    private static void ValidateChars(char[] buffer, int index, int count)
+    {
+        if (buffer is null)
+        {
+            throw new ArgumentNullException(nameof(buffer));
+        }
+
+        if (index < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        if (count < 0 || count > buffer.Length - index)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count));
         }
     }
 
@@ -198,10 +214,7 @@ internal sealed class SanitizingXmlWriter : XmlWriter
 
     public override Task WriteCharsAsync(char[] buffer, int index, int count)
     {
-        if (buffer is null)
-        {
-            throw new ArgumentNullException(nameof(buffer));
-        }
+        ValidateChars(buffer, index, count);
 
         if (XmlCharacterSanitizer.TrySanitizeSpan(buffer, index, count, out var resultBuffer, out var resultCount))
         {

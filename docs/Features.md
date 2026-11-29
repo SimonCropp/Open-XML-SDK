@@ -105,6 +105,8 @@ Sanitization applies to element text content, attribute values, CDATA sections, 
 
 The feature is pay-for-play. Packages that don't call `UseXmlTextSanitization()` pay nothing for its presence — the default factory is a direct pass-through to `XmlWriter.Create`.
 
+If a custom `IXmlWriterFactoryFeature` is already registered when `UseXmlTextSanitization()` is called, it is wrapped: it still creates the underlying writers. Register custom factories before enabling sanitization, as setting one afterwards replaces the sanitizing factory.
+
 ## DocumentFormat.OpenXml.Features
 
 This library contains additional (non-core) features that build on top of built-in features and functionality.

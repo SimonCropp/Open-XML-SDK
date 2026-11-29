@@ -6,6 +6,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using System;
 using System.IO;
 using System.Linq;
+using System.Xml;
 using Xunit;
 
 namespace DocumentFormat.OpenXml.Features.Tests;
@@ -61,6 +62,47 @@ public partial class XmlTextSanitizationTests
         var second = document.Features.Get<IXmlWriterFactoryFeature>();
 
         Assert.Same(first, second);
+    }
+
+    [Fact]
+    public void UseXmlTextSanitization_WrapsExistingFactory()
+    {
+        using var stream = new MemoryStream();
+        var factory = new CountingXmlWriterFactory();
+
+        using (var document = WordprocessingDocument.Create(stream, WordprocessingDocumentType.Document))
+        {
+            document.Features.Set<IXmlWriterFactoryFeature>(factory);
+            document.UseXmlTextSanitization();
+
+            var main = document.AddMainDocumentPart();
+            main.Document = new Document(new Body(new Paragraph(new Run(new Text("Hello\u0002World")))));
+            main.Document.Save();
+        }
+
+        Assert.NotEqual(0, factory.Count);
+
+        stream.Position = 0;
+
+        using var reopened = WordprocessingDocument.Open(stream, false);
+        Assert.Equal("HelloWorld", reopened.MainDocumentPart!.Document!.InnerText);
+    }
+
+    private sealed class CountingXmlWriterFactory : IXmlWriterFactoryFeature
+    {
+        public int Count { get; private set; }
+
+        public XmlWriter Create(Stream stream, XmlWriterSettings? settings)
+        {
+            Count++;
+            return XmlWriter.Create(stream, settings);
+        }
+
+        public XmlWriter Create(TextWriter textWriter, XmlWriterSettings? settings)
+        {
+            Count++;
+            return XmlWriter.Create(textWriter, settings);
+        }
     }
 
     [Fact]

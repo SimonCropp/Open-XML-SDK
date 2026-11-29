@@ -8,15 +8,16 @@ namespace DocumentFormat.OpenXml.Features;
 
 internal sealed class SanitizingXmlWriterFactoryFeature : IXmlWriterFactoryFeature
 {
-    public static readonly SanitizingXmlWriterFactoryFeature Instance = new();
+    private readonly IXmlWriterFactoryFeature _inner;
 
-    private SanitizingXmlWriterFactoryFeature()
+    public SanitizingXmlWriterFactoryFeature(IXmlWriterFactoryFeature inner)
     {
+        _inner = inner;
     }
 
     public XmlWriter Create(Stream stream, XmlWriterSettings? settings)
-        => new SanitizingXmlWriter(DefaultXmlWriterFactoryFeature.Instance.Create(stream, settings));
+        => new SanitizingXmlWriter(_inner.Create(stream, settings));
 
     public XmlWriter Create(TextWriter textWriter, XmlWriterSettings? settings)
-        => new SanitizingXmlWriter(DefaultXmlWriterFactoryFeature.Instance.Create(textWriter, settings));
+        => new SanitizingXmlWriter(_inner.Create(textWriter, settings));
 }

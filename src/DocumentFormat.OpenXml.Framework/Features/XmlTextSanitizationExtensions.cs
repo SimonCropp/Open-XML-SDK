@@ -28,7 +28,8 @@ public static class XmlTextSanitizationExtensions
     /// </para>
     /// <para>
     /// This feature is opt-in and pay-for-play. Packages that don't call this method pay
-    /// nothing for its presence. Repeated calls are idempotent.
+    /// nothing for its presence. Any <see cref="IXmlWriterFactoryFeature"/> already registered on
+    /// the package is wrapped rather than replaced. Repeated calls are idempotent.
     /// </para>
     /// </remarks>
     /// <param name="package">The package to enable sanitization on.</param>
@@ -41,9 +42,11 @@ public static class XmlTextSanitizationExtensions
             throw new ArgumentNullException(nameof(package));
         }
 
-        if (package.Features.Get<IXmlWriterFactoryFeature>() is not SanitizingXmlWriterFactoryFeature)
+        var existing = package.Features.GetRequired<IXmlWriterFactoryFeature>();
+
+        if (existing is not SanitizingXmlWriterFactoryFeature)
         {
-            package.Features.Set<IXmlWriterFactoryFeature>(SanitizingXmlWriterFactoryFeature.Instance);
+            package.Features.Set<IXmlWriterFactoryFeature>(new SanitizingXmlWriterFactoryFeature(existing));
         }
 
         return package;
