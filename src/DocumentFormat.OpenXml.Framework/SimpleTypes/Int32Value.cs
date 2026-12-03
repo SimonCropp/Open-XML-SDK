@@ -50,10 +50,39 @@ namespace DocumentFormat.OpenXml
             if (input is { Length: > 0 } && input[input.Length - 1] == '%')
             {
                 var number = input.Substring(0, input.Length - 1);
-                return (int)(double.Parse(number, CultureInfo.InvariantCulture) * 1000);
+
+                // decimal rejects NaN/Infinity and avoids binary floating-point rounding errors.
+                var percent = decimal.Parse(
+                    number,
+                    NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture);
+
+                // Round to the nearest 1000th of a percent; the decimal-to-int conversion throws
+                // OverflowException when the result is outside the range of int.
+                return (int)Math.Round(percent * 1000, MidpointRounding.AwayFromZero);
             }
 
             return XmlConvert.ToInt32(input);
+        }
+
+        // The percentage fallback in Parse is for reading documents Office produces; schema
+        // validation still only accepts the xsd:int lexical form.
+        private protected override bool IsValidText(string? input)
+        {
+            if (input is null)
+            {
+                return false;
+            }
+
+            try
+            {
+                XmlConvert.ToInt32(input);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         /// <summary>
